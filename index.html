@@ -289,7 +289,7 @@
         </div>
     </div>
 
-    <!-- Экран прорыва обороны (Переигровка текущей волны без потери бойцов и шестеренок) -->
+    <!-- Экран прорыва обороны (Сразу "В БОЙ!" или "В ЛАГЕРЬ") -->
     <div id="gameover-modal" class="hidden absolute inset-0 bg-[#0a0f0c]/90 z-40 flex flex-col justify-center items-center p-6 text-center backdrop-blur-sm">
         <div class="w-14 h-14 rounded-2xl bg-red-950/70 border border-red-700/50 flex items-center justify-center text-2xl mb-3 shadow-lg">
             ⚠️
@@ -298,9 +298,16 @@
         <p class="text-xs font-medium text-[#a3b8ac] max-w-[270px] mb-6 leading-relaxed" data-i18n="breachDesc">
             Забор разрушен, но отряд уцелел. Все бойцы и шестеренки сохранены — восстановите периметр и переиграйте волну!
         </p>
-        <button id="btn-retry-wave" class="px-8 py-3.5 bg-gradient-to-r from-[#385947] to-[#48705a] hover:from-[#466e58] hover:to-[#56856a] active:scale-95 text-white font-military text-sm tracking-wider rounded-xl border border-[#5d8f73] shadow-lg transition cursor-pointer">
-            <span data-i18n="retryWave">ЕЩЕ РАЗ!</span>
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2.5 w-full max-w-[280px]">
+            <button id="btn-retry-battle" class="flex-1 py-3.5 px-4 bg-gradient-to-b from-[#85512c] to-[#573218] hover:from-[#9c6036] hover:to-[#6e4020] active:scale-95 text-[#fcece0] font-military text-sm tracking-wider rounded-xl border border-[#c48354]/60 shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>⚔️</span>
+                <span data-i18n="retryBattle">В БОЙ</span>
+            </button>
+            <button id="btn-retry-camp" class="flex-1 py-3.5 px-4 bg-gradient-to-r from-[#385947] to-[#48705a] hover:from-[#466e58] hover:to-[#56856a] active:scale-95 text-white font-military text-sm tracking-wider rounded-xl border border-[#5d8f73] shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🏕️</span>
+                <span data-i18n="retryCamp">В ЛАГЕРЬ</span>
+            </button>
+        </div>
     </div>
 
     <!-- Модальное окно полного сброса прогресса -->
@@ -336,6 +343,55 @@
             <span class="text-[8px] text-emerald-400 font-semibold mt-0.5" id="sawmill-preview"></span>
         </button>
     </div>
+
+    <!-- ═══════ ВЫШКИ ПОДРЫВНИКА: МОДАЛКА И МИНИ-БАР ПРИЦЕЛИВАНИЯ ═══════ -->
+    <div id="tower-modal" class="hidden absolute z-50 w-56 bg-[#111915]/95 border border-amber-500/50 rounded-xl p-3 shadow-2xl backdrop-blur-md flex flex-col gap-2">
+        <button id="btn-close-tower" class="absolute top-1.5 right-2 text-[#7d957f] hover:text-white text-lg leading-none cursor-pointer">✕</button>
+        <div class="font-military text-sm text-amber-300 flex items-center gap-1.5">
+            <span>💣</span><span>ВЫШКА ПОДРЫВНИКА</span>
+        </div>
+        <div class="text-[11px] text-[#8aa394] font-tactical font-bold" id="tower-status-text">Не построена</div>
+        <div class="w-full h-2 bg-[#0a0f0c] rounded-full overflow-hidden border border-[#223029]">
+            <div id="tower-charge-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-150" style="width:0%"></div>
+        </div>
+        <div class="text-[10px] text-[#7d957f] text-center font-military" id="tower-charge-text">0%</div>
+        <button id="btn-buy-tower" class="w-full py-2 px-3 rounded-lg font-military text-xs transition flex flex-col items-center justify-center bg-[#395e4a] hover:bg-[#47755c] text-white cursor-pointer shadow">
+            <span>КУПИТЬ</span>
+            <span class="text-[10px] text-amber-300 mt-0.5" id="tower-cost-label">⚙️ 7 000</span>
+        </button>
+        <button id="btn-activate-tower" class="hidden w-full py-2 px-3 rounded-lg font-military text-xs bg-[#7a5a1e] hover:bg-[#96712a] active:scale-95 text-[#fff3d6] transition cursor-pointer shadow">
+            🧨 ВЗРЫВ!
+        </button>
+        <div id="tower-mode-switch" class="hidden grid grid-cols-2 gap-1 bg-[#0c120f] p-1 rounded-xl border border-[#24332b]">
+            <button type="button" id="btn-tower-mode-auto" class="py-1.5 rounded-lg font-military text-[10px] transition cursor-pointer">🤖 АВТО</button>
+            <button type="button" id="btn-tower-mode-manual" class="py-1.5 rounded-lg font-military text-[10px] transition cursor-pointer">🎯 РУЧНОЙ</button>
+        </div>
+        <div id="tower-mode-desc" class="text-[9px] text-[#7d957f] leading-snug">
+            Шкала копится с каждого убитого зомби. Когда полна — выбери 3 точки внутри радиуса, чтобы забросать их бомбами.
+        </div>
+    </div>
+
+    <!-- Мини-бар режима бомбардировки: оставшиеся бомбы + выход -->
+    <div id="tower-target-hint" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-[360px] bg-[#111915]/95 border border-amber-500/70 rounded-2xl px-3.5 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.9)] backdrop-blur-md flex items-center justify-between gap-2">
+        <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] text-amber-300 font-military tracking-wide" id="bomb-bar-label">БОМБЫ: 3/3</span>
+                <div class="flex items-center gap-1" id="bomb-bar-icons">
+                    <span class="text-sm transition-all">💣</span>
+                    <span class="text-sm transition-all">💣</span>
+                    <span class="text-sm transition-all">💣</span>
+                </div>
+            </div>
+            <div class="w-32 h-1.5 bg-[#0a0f0c] rounded-full overflow-hidden border border-[#2b3b32]">
+                <div id="bomb-bar-fill" class="h-full bg-gradient-to-r from-amber-500 to-red-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+            <span class="text-[9px] text-[#9cb3a6] font-semibold">Тапни по 3 точкам внутри кольца</span>
+        </div>
+        <button id="btn-cancel-bombing" type="button" class="px-3 py-2 rounded-xl bg-[#3b1c1c] hover:bg-[#542626] active:scale-95 border border-red-500/40 text-red-200 font-military text-[11px] flex items-center gap-1 cursor-pointer shadow">
+            <span>✕</span>
+            <span>ВЫЙТИ</span>
+        </button>
+    </div>
 </div>
 
 <script>
@@ -368,6 +424,8 @@ const i18n = {
         gameOver: "ПЕРИМЕТР ПРОРВАН",
         breachDesc: "Забор разрушен, но отряд уцелел. Все бойцы и шестеренки сохранены — восстановите периметр и переиграйте волну!",
         retryWave: "ЕЩЕ РАЗ!",
+        retryBattle: "В БОЙ",
+        retryCamp: "В ЛАГЕРЬ",
         wipeTitle: "ПОЛНЫЙ СБРОС?",
         wipeDesc: "Весь прогресс, нанятые бойцы, улучшения, шестеренки и волны будут полностью удалены.",
         cancel: "ОТМЕНА",
@@ -403,6 +461,8 @@ const i18n = {
         gameOver: "PERIMETER BREACHED",
         breachDesc: "The fence fell, but your squad survived. All fighters and gears are kept — rebuild and retry this wave!",
         retryWave: "TRY AGAIN!",
+        retryBattle: "TO BATTLE",
+        retryCamp: "TO CAMP",
         wipeTitle: "FULL RESET?",
         wipeDesc: "All progress, hired fighters, upgrades, gears, and waves will be completely wiped.",
         cancel: "CANCEL",
@@ -845,15 +905,15 @@ function updateLanguage() {
 const STORAGE_KEY = 'swamp_perimeter_save_v2';
 
 const WEAPON_TYPES = [
-    { typeId: 0, name: "Glock-18", baseCost: 50,      upgBase: 12,   upgMult: 1.105, baseDmg: 8,    fireRate: 1.15, range: 13, color: 0x5c6e63 },
-    { typeId: 1, name: "USP-S",    baseCost: 2200,    upgBase: 42,   upgMult: 1.11,  baseDmg: 12,   fireRate: 1.10, range: 17, color: 0x46594e },
-    { typeId: 2, name: "MP5-SD",   baseCost: 16000,   upgBase: 110,  upgMult: 1.115, baseDmg: 17,    fireRate: 2.9,  range: 16, color: 0x3d5442 },
-    { typeId: 3, name: "Galil AR", baseCost: 65000,   upgBase: 240,  upgMult: 1.12,  baseDmg: 21,   fireRate: 2.0,  range: 21, color: 0x736343 },
-    { typeId: 4, name: "AK-47",    baseCost: 220000,  upgBase: 550,  upgMult: 1.12,  baseDmg: 42,   fireRate: 1.7,  range: 23, color: 0x7d4934 },
-    { typeId: 5, name: "SSG-08",   baseCost: 400000, upgBase: 770, upgMult: 1.14,  baseDmg: 125,  fireRate: 0.80, range: 31, color: 0x455d6b },
-    { typeId: 6, name: "AWP",      baseCost: 1150000, upgBase: 1800, upgMult: 1.13,  baseDmg: 1000, fireRate: 0.45, range: 38, color: 0x3b5737 },
-    { typeId: 7, name: "XM-1014",  baseCost: 450000,  upgBase: 900,  upgMult: 1.12,  baseDmg: 80,   fireRate: 0.85, range: 8,  color: 0x3c4a52, shotgun: true },
-    { typeId: 8, name: "Desert Eagle", baseCost: 6500, upgBase: 70, upgMult: 1.112, baseDmg: 22, fireRate: 0.65, range: 18, color: 0x8d8f86 }
+    { typeId: 0, name: "Glock-18", baseCost: 50,      upgBase: 18,    upgMult: 1.09, baseDmg: 8,     fireRate: 1.2,  range: 13, color: 0x5c6e63 },
+    { typeId: 1, name: "USP-S",    baseCost: 2200,    upgBase: 770,   upgMult: 1.09, baseDmg: 19,    fireRate: 1.4,  range: 17, color: 0x46594e },
+    { typeId: 2, name: "MP5-SD",   baseCost: 16000,   upgBase: 5600,  upgMult: 1.09, baseDmg: 24,    fireRate: 8.5,  range: 16, color: 0x3d5442 },
+    { typeId: 3, name: "Galil AR", baseCost: 65000,   upgBase: 22750, upgMult: 1.09, baseDmg: 94,    fireRate: 6.0,  range: 21, color: 0x736343 },
+    { typeId: 4, name: "AK-47",    baseCost: 220000,  upgBase: 77000, upgMult: 1.09, baseDmg: 156,   fireRate: 10.0, range: 23, color: 0x7d4934 },
+    { typeId: 5, name: "SSG-08",   baseCost: 400000,  upgBase: 140000,upgMult: 1.09, baseDmg: 1453,  fireRate: 3.0,  range: 31, color: 0x455d6b },
+    { typeId: 6, name: "AWP",      baseCost: 1150000, upgBase: 402500,upgMult: 1.09, baseDmg: 57730, fireRate: 0.6,  range: 38, color: 0x3b5737 },
+    { typeId: 7, name: "XM-1014",  baseCost: 450000,  upgBase: 157500,upgMult: 1.09, baseDmg: 3075,  fireRate: 1.0,  range: 8,  color: 0x3c4a52, shotgun: true },
+    { typeId: 8, name: "Desert Eagle", baseCost: 6500, upgBase: 2275,  upgMult: 1.09, baseDmg: 59,    fireRate: 1.25, range: 18, color: 0x8d8f86 }
 ];
 
 // Босс каждой 10-й волны — всё крутится здесь
@@ -1158,9 +1218,9 @@ const scene = new THREE.Scene();
 
 const fogColor = 0x16211c;
 scene.background = new THREE.Color(fogColor);
-scene.fog = new THREE.FogExp2(fogColor, 0.020);
+scene.fog = new THREE.FogExp2(fogColor, 0.011);
 
-const camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 120);
+const camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 300);
 let camAngle = Math.PI / 4;
 let camZoom = 1.0;
 
@@ -1446,10 +1506,10 @@ function buildSwampDecor() {
     const crownMat2 = new THREE.MeshStandardMaterial({ color: 0x253a2a, roughness: 0.9, flatShading: true });
 
     let placed = 0, attempts = 0;
-    while (placed < 26 && attempts < 400) {
+    while (placed < 42 && attempts < 700) {
         attempts++;
         const angle = Math.random() * Math.PI * 2;
-        const dist = 6.2 + Math.random() * 16;
+        const dist = 6.2 + Math.random() * 26;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
         if (OBSTACLES.some(o => Math.hypot(o.x - x, o.z - z) < 3.0)) continue;
@@ -1478,9 +1538,9 @@ function buildSwampDecor() {
     });
 
     const grassMats = [0x35503a, 0x2c4632, 0x3e5a40].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 150; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const dist = 4.8 + Math.random() * 18;
+        const dist = 4.8 + Math.random() * 27;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
         if (puddleSpots.some(([px, pz, rx, rz]) => Math.abs(px - x) < rx + 0.3 && Math.abs(pz - z) < rz + 0.3)) continue;
@@ -1667,7 +1727,7 @@ function buildSawmill() {
 }
 
 function buildEnvironment() {
-    const groundGeo = new THREE.CylinderGeometry(38, 38, 1, 32);
+    const groundGeo = new THREE.CylinderGeometry(55, 55, 1, 48);
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x1d2b24, roughness: 0.9, flatShading: true });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.position.y = -0.5;
@@ -1717,10 +1777,10 @@ function buildEnvironment() {
     // Между любыми двумя препятствиями остаётся проход шире босса (≈1.9), иначе зомби застревают
     const MIN_OBSTACLE_GAP = 2.1;
     let rocksPlaced = 0, rockAttempts = 0;
-    while (rocksPlaced < 25 && rockAttempts < 800) {
+    while (rocksPlaced < 38 && rockAttempts < 1000) {
         rockAttempts++;
         const angle = Math.random() * Math.PI * 2;
-        const dist = 7.5 + Math.random() * 17;
+        const dist = 7.5 + Math.random() * 27;
         const rockSize = 0.4 + Math.random() * 0.7;
         const rx = Math.cos(angle) * dist;
         const rz = Math.sin(angle) * dist;
@@ -1930,11 +1990,12 @@ canvas.addEventListener('pointerdown', (e) => {
     prevX = e.clientX;
     pointerDownPos = { x: e.clientX, y: e.clientY };
 
-    if (state.started) {
+    if (state.started && targetingTowerId === null) {
         const hitSlotId = getSlotHitAt(e.clientX, e.clientY);
         if (hitSlotId === 'sawmill') {
             state.sawmillPulseTimer = 0.25;
-        } else if (hitSlotId !== null && state.slots[hitSlotId].unlocked && state.slots[hitSlotId].unitType) {
+        } else if (hitSlotId !== null && state.slots[hitSlotId].unlocked && state.slots[hitSlotId].unitType
+                && !(typeof getTowerHitAt === 'function' && getTowerHitAt(e.clientX, e.clientY))) {
             clearTimeout(holdTimer);
             holdTimer = setTimeout(() => {
                 startDraggingUnit(hitSlotId, e.clientX, e.clientY);
@@ -1952,16 +2013,16 @@ window.addEventListener('pointermove', (e) => {
         const pts = Array.from(activeTouches.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         const ratio = initialPinchDist / Math.max(10, dist);
-        camZoom = Math.max(0.85, Math.min(1.55, initialPinchZoom * ratio));
+        camZoom = Math.max(0.85, Math.min(2.5, initialPinchZoom * ratio));
         updateCameraPosition();
         return;
     }
 
     if (!isPointerDown) {
-        if (state.started && e.pointerType === 'mouse') {
+        if (state.started && e.pointerType === 'mouse' && targetingTowerId === null) {
             const hit = getSlotHitAt(e.clientX, e.clientY);
             sawmillHovered = hit === 'sawmill';
-            canvas.classList.toggle('can-interact', hit !== null);
+            canvas.classList.toggle('can-interact', hit !== null || towerHoveredId !== null);
         }
         return;
     }
@@ -1999,6 +2060,8 @@ window.addEventListener('pointerup', (e) => {
     if (!isPointerDown) return;
     isPointerDown = false;
 
+    if (targetingTowerId !== null) return;
+
     const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moveDist < 6 && state.started) {
         handleCanvasTap(e.clientX, e.clientY);
@@ -2014,11 +2077,14 @@ window.addEventListener('pointercancel', (e) => {
 
 canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    camZoom = Math.max(0.85, Math.min(1.55, camZoom + e.deltaY * 0.0008));
+    camZoom = Math.max(0.85, Math.min(2.5, camZoom + e.deltaY * 0.0008));
     updateCameraPosition();
 }, { passive: false });
 
 function handleCanvasTap(clientX, clientY) {
+    if (targetingTowerId !== null) return;
+    // тап пришёлся на вышку — модалку вышки откроет свой обработчик, точку не трогаем
+    if (typeof getTowerHitAt === 'function' && getTowerHitAt(clientX, clientY)) return;
     const slotId = getSlotHitAt(clientX, clientY);
     if (slotId !== null) {
         playAtmosphericSound('click');
@@ -2026,6 +2092,7 @@ function handleCanvasTap(clientX, clientY) {
     } else {
         closeSlotModal();
         closeSawmillModal();
+        if (typeof closeTowerModal === 'function') closeTowerModal();
     }
 }
 
@@ -2048,12 +2115,12 @@ function applySawmillToFence() {
 
 function getSlotFireRate(slot) {
     if (!slot.unitType) return 0;
-    return slot.unitType.fireRate + Math.max(0, slot.level - 1) * 0.05;
+    return slot.unitType.fireRate;
 }
 
 function getSlotDamage(slot) {
     if (!slot.unitType || slot.level === 0) return 0;
-    return Math.floor(slot.unitType.baseDmg * (1 + (slot.level - 1) * 0.18));
+    return Math.floor(slot.unitType.baseDmg * Math.pow(1.04, slot.level - 1));
 }
 
 function highlightSelectedSlot(id) {
@@ -2196,11 +2263,8 @@ function openSlotModal(slotId) {
         manageView.classList.add('flex');
 
         document.getElementById('manage-stats').textContent = `${dmg} DMG · ${getSlotFireRate(slot).toFixed(2)}/с`;
-        const nextDmg = Math.floor(slot.unitType.baseDmg * (1 + slot.level * 0.18));
-        const nextRate = getSlotFireRate(slot) + 0.05;
-        const dmgDelta = nextDmg - dmg;
-        const rateDelta = (nextRate - getSlotFireRate(slot)).toFixed(2);
-        document.getElementById('upgrade-preview').textContent = `+${dmgDelta} / +${rateDelta}`;
+        const nextDmg = Math.floor(slot.unitType.baseDmg * Math.pow(1.04, slot.level));
+        document.getElementById('upgrade-preview').textContent = `+${nextDmg - dmg} DMG`;
         document.getElementById('manage-range').textContent = `${slot.unitType.range} м`;
         document.getElementById('upgrade-cost-label').textContent = `⚙️ ${upgCost}`;
         document.getElementById('dismiss-refund-label').textContent = `+⚙️ ${refund}`;
@@ -2484,7 +2548,7 @@ function spawnZombie() {
     if (kind === 'runner') { hpMult = 0.55; spMult = 1.6; bodyColor = 0x4e8f86; clothesColor = 0x2f6f6b; }
     if (kind === 'brute') { hpMult = 1.7; spMult = 0.62; bodyColor = 0x9aa64e; clothesColor = 0x7d8a3e; }
     const dens = state.zombieDensity || 1;
-    const maxHp = Math.floor(32 * (1 + (state.wave - 1) * 0.13) * hpMult * dens);
+    const maxHp = Math.floor(25 * Math.pow(1.055, state.wave) * hpMult * dens);
     const speed = (1.45 + Math.min(2.2, state.wave * 0.06) + (Math.random() * 0.3)) * spMult;
 
     const { zombieGroup, hpBarGroup, hpFill } = createZombieMesh(bodyColor, clothesColor);
@@ -2503,7 +2567,7 @@ function spawnZombie() {
         speed,
         reward: (() => {
             const w = state.wave;
-            const base = 2 + w * 0.09;
+            const base = 12 * Math.pow(1.045, w);
             return Math.max(2, Math.round(base * (state.zombieDensity || 1) * (kind === 'normal' ? 1 : 3)));
         })()
     });
@@ -2564,9 +2628,9 @@ function spawnBoss() {
     scene.add(zombieGroup);
 
     const w = state.wave;
-    const baseHp = 32 * (1 + (w - 1) * 0.13);
+    const baseHp = 25 * Math.pow(1.055, w);
     const maxHp = Math.floor(baseHp * (BOSS_CFG.hpBase + w * BOSS_CFG.hpPerWave));
-    const waveIncome = (10 + w * 4.2) * 1.8 * (2 + w * 0.09);
+    const waveIncome = (10 + w * 4.2) * 1.8 * 12 * Math.pow(1.045, w);
 
     state.zombies.push({
         mesh: zombieGroup,
@@ -2891,6 +2955,7 @@ function animate(now) {
                     if (idx !== -1) {
                         scene.remove(b.target.mesh);
                         state.zombies.splice(idx, 1);
+                        towerNotifyKill(b.target);
                         state.scrap += b.target.reward;
                         hudDirty = true;
                         saveProgressSoon();
@@ -2910,7 +2975,7 @@ function animate(now) {
         state.inWave = false;
         state.bossSpawned = false;
         state.wave += 1;
-        state.scrap += Math.round(10 + state.wave * 2.5 + state.wave * state.wave * 0.08);
+        state.scrap += Math.round(10 * Math.pow(1.045, state.wave));
         saveGameProgress();
         updateHUD();
         if (selectedSlotId !== null) openSlotModal(selectedSlotId);
@@ -2947,6 +3012,19 @@ function triggerPerimeterBreach() {
     state.bullets.forEach(b => scene.remove(b.mesh));
     state.zombies = [];
     state.bullets = [];
+
+    if (typeof cancelTargeting === 'function') cancelTargeting();
+
+    // поражение в волне обнуляет шкалу всех вышек подрывника
+    try {
+        towers.forEach(t => {
+            t.charge = 0;
+            t.autoTimer = TW_AUTO_BOMB_CD;
+            updateTowerRing(t);
+            updateTowerBadge(t);
+        });
+        saveTowerState();
+    } catch (e) {}
 
     saveGameProgress();
     closeSlotModal();
@@ -2997,7 +3075,7 @@ document.getElementById('btn-sound').addEventListener('click', () => {
     if (soundEnabled) playAtmosphericSound('click');
 });
 
-document.getElementById('btn-retry-wave').addEventListener('click', () => {
+function restoreCampAfterBreach() {
     state.hp = state.maxHp;
     state.inWave = false;
     state.zombiesToSpawn = 0;
@@ -3009,8 +3087,18 @@ document.getElementById('btn-retry-wave').addEventListener('click', () => {
     btn.classList.remove('opacity-50', 'pointer-events-none');
     btn.innerHTML = `<span>⚔️</span><span data-i18n="battle">${i18n[currentLang].battle}</span>`;
     updateWaveStatus();
-
     updateHUD();
+}
+
+// Сразу в бой (переиграть волну в одно нажатие)
+document.getElementById('btn-retry-battle').addEventListener('click', () => {
+    restoreCampAfterBreach();
+    startWave();
+});
+
+// Вернуться в лагерь для прокачки и перестановки
+document.getElementById('btn-retry-camp').addEventListener('click', () => {
+    restoreCampAfterBreach();
     playAtmosphericSound('click');
 });
 
@@ -3345,6 +3433,899 @@ window.addEventListener('resize', () => {
     })();
 })();
 
+
+// ==========================================
+// 9. ВЫШКИ ПОДРЫВНИКА
+// ==========================================
+const TOWER_SAVE_KEY = 'swamp_towers_v2';
+const TOWER_CFG = [
+    { price: 7000, gain: 0.09 },
+    { price: 7000, gain: 0.09 },
+    { price: 7000, gain: 0.09 },
+    { price: 7000, gain: 0.09 }
+];
+const TOWER_POSITIONS = [[-5.2, -5.2], [5.2, -5.2], [-5.2, 5.2], [5.2, 5.2]];
+const BOMB_RADIUS = 2.3;
+const BOMB_DAMAGE_K = 1.25;
+const TARGET_RADIUS = 5.5;
+const BOMBS_COUNT = 3;
+const BOMB_FLIGHT_TIME = 0.85;
+const BOMB_ARC_HEIGHT = 2.4;
+const TW_SHAKE_TIME = 0.35, TW_SHAKE_AMP = 0.16;
+const TW_AUTO_BOMB_CD = 4; // секунд между авто-залпами
+
+const towers = TOWER_CFG.map((cfg, i) => ({
+    id: i, cfg, pos: TOWER_POSITIONS[i],
+    owned: false, charge: 0, flash: 0, mode: 'auto',
+    group: null, ringMesh: null, ringMat: null,
+    badge: null, sapper: null
+}));
+
+let towerModalId = null;
+let towerPointerDown = null;
+let targetingPointerDown = null;
+let towerHoveredId = null;
+let targetingTowerId = null;
+let targetingBombsLeft = 0;
+let targetMarker = null, targetMarkerMat = null, targetRing = null, targetRingMat = null;
+let targetZonePreview = null, targetZonePreviewMat = null;
+let dropPingRings = [];
+let flyingBombs = [];
+let twFx = [];
+let twShakeT = 0;
+let towerModalUiTimer = 0;
+const groundPlane0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+// ---- звуки ----
+function twExplosionSound() {
+    if (!soundEnabled) return;
+    try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const out = audioCtx.createGain(); out.gain.value = 1.0; out.connect(sfxBus);
+        const send = audioCtx.createGain(); send.gain.value = 0.7; out.connect(send); send.connect(sfxReverbIn);
+        const n = noiseNode(now, 0.7);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.Q.value = 0.4;
+        lp.frequency.setValueAtTime(900, now);
+        lp.frequency.exponentialRampToValueAtTime(60, now + 0.7);
+        n.connect(lp); lp.connect(envGain(now, 0.9, 0.7)).connect(out);
+        const o = audioCtx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(110, now);
+        o.frequency.exponentialRampToValueAtTime(28, now + 0.7);
+        o.connect(envGain(now, 0.8, 0.75)).connect(out);
+        o.start(now); o.stop(now + 0.8);
+    } catch (e) {}
+}
+function twWhistleSound(dur) {
+    if (!soundEnabled) return;
+    try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1500, now);
+        o.frequency.exponentialRampToValueAtTime(320, now + dur);
+        o.connect(envGain(now, 0.055, dur)).connect(sfxBus);
+        o.start(now); o.stop(now + dur + 0.05);
+    } catch (e) {}
+}
+function twThrowPopSound() {
+    if (!soundEnabled) return;
+    try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const n = noiseNode(now, 0.08);
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 900;
+        n.connect(hp);
+        hp.connect(envGain(now, 0.12, 0.08)).connect(sfxBus);
+    } catch (e) {}
+}
+
+// ---- бейдж с ценой/процентом ----
+function twRoundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+}
+function updateTowerBadge(t) {
+    if (!t.badge) return;
+    const c = t.badge.canvas.getContext('2d');
+    c.clearRect(0, 0, 256, 96);
+    const full = t.charge >= 1;
+    c.fillStyle = t.owned ? (full ? 'rgba(30,64,45,0.94)' : 'rgba(17,25,21,0.94)') : 'rgba(17,25,21,0.94)';
+    twRoundRect(c, 4, 8, 248, 78, 18); c.fill();
+    c.strokeStyle = t.owned ? (full ? '#4ade80' : '#f59e0b') : '#3b5246';
+    c.lineWidth = 5; c.stroke();
+    let text, color;
+    if (!t.owned) { text = '⚙ ' + t.cfg.price.toLocaleString('ru-RU'); color = '#fbbf24'; }
+    else if (full) { text = 'ГОТОВО'; color = '#4ade80'; }
+    else { text = Math.round(t.charge * 100) + '%'; color = '#fbbf24'; }
+    c.font = 'bold 40px "Russo One", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = color;
+    c.fillText(text, 128, 50);
+    t.badge.tex.needsUpdate = true;
+}
+function makeTowerBadge() {
+    const canvasEl = document.createElement('canvas');
+    canvasEl.width = 256; canvasEl.height = 96;
+    const tex = new THREE.CanvasTexture(canvasEl);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    sprite.scale.set(1.6, 0.6, 1);
+    return { sprite, tex, canvas: canvasEl };
+}
+
+// ---- визуал вышки ----
+function twApplyShadows(g) {
+    try {
+        if (typeof applyShadows === 'function') { applyShadows(g); return; }
+    } catch (e) {}
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}
+function buildTowerVisual(t) {
+    if (t.group) { scene.remove(t.group); t.group = null; t.ringMesh = null; t.badge = null; t.sapper = null; }
+    const g = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a3f34, roughness: 0.85, flatShading: true });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x2f3833, roughness: 0.7, flatShading: true });
+
+    if (!t.owned) {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.18, 8),
+            new THREE.MeshStandardMaterial({ color: 0x37423c, roughness: 0.9, flatShading: true }));
+        base.position.y = 0.09;
+        g.add(base);
+        for (let k = 0; k < 4; k++) {
+            const a = k * Math.PI / 2 + Math.PI / 4;
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.14), woodMat);
+            post.position.set(Math.cos(a) * 0.6, 0.34, Math.sin(a) * 0.6);
+            g.add(post);
+        }
+    } else {
+        [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.7, 0.13), darkMat);
+            leg.position.set(lx, 0.85, lz);
+            g.add(leg);
+        });
+        const plat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 1.2), woodMat);
+        plat.position.y = 1.75;
+        g.add(plat);
+        [[0, 0.6], [0, -0.6]].forEach(([rx, rz]) => {
+            const r = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.05), darkMat);
+            r.position.set(rx, 1.98, rz);
+            g.add(r);
+        });
+        [[0.6, 0], [-0.6, 0]].forEach(([rx, rz]) => {
+            const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.2), darkMat);
+            r.position.set(rx, 1.98, rz);
+            g.add(r);
+        });
+        [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]].forEach(([px, pz]) => {
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), woodMat);
+            p.position.set(px, 2.35, pz);
+            g.add(p);
+        });
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.55, 4),
+            new THREE.MeshStandardMaterial({ color: 0x57432e, roughness: 0.8, flatShading: true }));
+        roof.position.y = 3.05; roof.rotation.y = Math.PI / 4;
+        g.add(roof);
+        // подрывник с гранатой
+        const sn = new THREE.Group();
+        const cloth = new THREE.MeshStandardMaterial({ color: 0x4a4238, roughness: 0.8, flatShading: true });
+        const skin = new THREE.MeshStandardMaterial({ color: 0x9c8a6e, roughness: 0.85, flatShading: true });
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.55, 0.2), cloth);
+        legs.position.y = 0.28; sn.add(legs);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.22), cloth);
+        torso.position.y = 0.75; sn.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), skin);
+        head.position.y = 1.06; sn.add(head);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 8), darkMat);
+        cap.position.y = 1.15; sn.add(cap);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.08), cloth);
+        arm.position.set(0.2, 0.82, 0.12); arm.rotation.x = -0.7; sn.add(arm);
+        const grenade = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), darkMat);
+        grenade.position.set(0.24, 0.95, 0.22); sn.add(grenade);
+        sn.scale.setScalar(0.78);
+        sn.position.set(0, 1.81, 0);
+        sn.lookAt(t.pos[0] * 0.2, 1.95, t.pos[1] * 0.2);
+        g.add(sn);
+        t.sapper = sn;
+    }
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.12, 44, 1, -Math.PI / 2, 0.001), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
+    g.add(ring);
+    t.ringMesh = ring; t.ringMat = ringMat;
+
+    const badge = makeTowerBadge();
+    badge.sprite.position.y = 3.9;
+    g.add(badge.sprite);
+    t.badge = badge;
+
+    const hitCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.35, 1.35, 3.6, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitCyl.position.y = 1.8;
+    hitCyl.userData.towerId = t.id;
+    g.add(hitCyl);
+    t.hitMesh = hitCyl;
+
+    g.position.set(t.pos[0], 0, t.pos[1]);
+    twApplyShadows(g);
+    scene.add(g);
+    t.group = g;
+    updateTowerRing(t);
+    updateTowerBadge(t);
+}
+function updateTowerRing(t) {
+    if (!t.ringMesh) return;
+    const p = Math.max(0.001, t.charge) * Math.PI * 2;
+    t.ringMesh.geometry.dispose();
+    t.ringMesh.geometry = new THREE.RingGeometry(0.98, 1.12, 44, 1, -Math.PI / 2, p);
+    t.ringMat.color.setHex(t.charge >= 1 ? 0x4ade80 : 0xf59e0b);
+}
+
+// ---- киллы копят шкалу ----
+function towerNotifyKill() {
+    if (!state.inWave) return;
+    towers.forEach(t => {
+        if (!t.owned || t.charge >= 1) return;
+        t.charge = Math.min(1, t.charge + t.cfg.gain);
+        t.flash = 0.25;
+        updateTowerRing(t);
+        updateTowerBadge(t);
+    });
+    saveTowerState();
+}
+
+// ---- клики по вышкам: 3D-рейкаст + экранный запасной хитбокс ----
+const twTmpVec = new THREE.Vector3();
+function getTowerHitAt(cx, cy) {
+    if (!state.started) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect || rect.width === 0) return null;
+
+    twSetRay(cx, cy);
+    const hitMeshes = towers.map(t => t.hitMesh).filter(Boolean);
+    const hits = twRaycaster.intersectObjects(hitMeshes, false);
+    if (hits.length > 0) {
+        const tid = hits[0].object.userData.towerId;
+        if (towers[tid]) return towers[tid];
+    }
+
+    let best = null, bestD = Math.max(24, rect.width * 0.035);
+    for (const t of towers) {
+        for (const h of [0.5, 1.8, 3.2]) {
+            twTmpVec.set(t.pos[0], h, t.pos[1]);
+            twTmpVec.project(camera);
+            if (twTmpVec.z < -1 || twTmpVec.z > 1) continue;
+            const sx = rect.left + (twTmpVec.x * 0.5 + 0.5) * rect.width;
+            const sy = rect.top + (-twTmpVec.y * 0.5 + 0.5) * rect.height;
+            const d = Math.hypot(cx - sx, cy - sy);
+            if (d < bestD) { best = t; bestD = d; }
+        }
+    }
+    return best;
+}
+function twIsUiTarget(el) {
+    try {
+        return !!(el && el.closest && el.closest('button, input, a, #slot-modal, #sawmill-modal, #tower-modal, #tower-target-hint, #settings-dropdown, #auth-screen, #main-menu, #wipe-modal, #gameover-modal, #update-banner'));
+    } catch (e) { return true; }
+}
+
+document.getElementById('btn-cancel-bombing').addEventListener('click', (e) => {
+    e.stopPropagation();
+    playAtmosphericSound('click');
+    cancelTargeting();
+});
+
+window.addEventListener('pointerdown', e => {
+    try {
+        if (!state.started) return;
+        if (targetingTowerId !== null) {
+            if (e.target === canvas) { targetingPointerDown = { x: e.clientX, y: e.clientY }; }
+            return;
+        }
+        if (twIsUiTarget(e.target)) return;
+        const t = getTowerHitAt(e.clientX, e.clientY);
+        if (t) {
+            // не блокируем событие: палец на вышке всё ещё вращает камеру,
+            // а тап (без движения) откроет модалку в pointerup ниже
+            towerPointerDown = { id: t.id, x: e.clientX, y: e.clientY };
+            if (towerModalId !== null && towerModalId !== t.id) closeTowerModal();
+        }
+    } catch (err) {}
+}, true);
+
+window.addEventListener('pointermove', e => {
+    try {
+        if (targetingTowerId !== null) { updateTargetingMarker(e); return; }
+        if (!state.started) return;
+        const hitT = (e.target === canvas) ? getTowerHitAt(e.clientX, e.clientY) : null;
+        towerHoveredId = hitT ? hitT.id : null;
+        if (hitT && e.pointerType === 'mouse') canvas.classList.add('can-interact');
+    } catch (err) {}
+}, true);
+
+window.addEventListener('pointerup', e => {
+    try {
+        if (targetingTowerId !== null) {
+            const moved = targetingPointerDown ? Math.hypot(e.clientX - targetingPointerDown.x, e.clientY - targetingPointerDown.y) : 0;
+            targetingPointerDown = null;
+            if (moved > 12) return; // это был поворот камеры, не клик
+            if (twIsUiTarget(e.target)) return;
+            handleTargetingClick(e);
+            return;
+        }
+        if (towerPointerDown) {
+            const still = Math.hypot(e.clientX - towerPointerDown.x, e.clientY - towerPointerDown.y) <= 10;
+            const id = towerPointerDown.id;
+            towerPointerDown = null;
+            if (still) openTowerModal(id);
+        }
+    } catch (err) {}
+}, true);
+
+window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && targetingTowerId !== null) cancelTargeting();
+});
+
+// ---- модалка вышки ----
+function openTowerModal(id) {
+    if (targetingTowerId !== null) return;
+    towerModalId = id;
+    try { closeSlotModal(); } catch (e) {}
+    try { closeSawmillModal(); } catch (e) {}
+    document.getElementById('tower-modal').classList.remove('hidden');
+    updateTowerModal();
+    positionTowerModal();
+    playAtmosphericSound('click');
+}
+function closeTowerModal() {
+    towerModalId = null;
+    document.getElementById('tower-modal').classList.add('hidden');
+}
+document.getElementById('btn-close-tower').addEventListener('click', () => {
+    playAtmosphericSound('click');
+    closeTowerModal();
+});
+
+function updateTowerModal() {
+    if (towerModalId === null) return;
+    const t = towers[towerModalId];
+    const statusEl = document.getElementById('tower-status-text');
+    const barEl = document.getElementById('tower-charge-bar');
+    const textEl = document.getElementById('tower-charge-text');
+    const buyBtn = document.getElementById('btn-buy-tower');
+    const actBtn = document.getElementById('btn-activate-tower');
+    const modeSw = document.getElementById('tower-mode-switch');
+    const autoBtn = document.getElementById('btn-tower-mode-auto');
+    const manualBtn = document.getElementById('btn-tower-mode-manual');
+    const descEl = document.getElementById('tower-mode-desc');
+
+    if (!t.owned) {
+        if (modeSw) modeSw.classList.add('hidden');
+        statusEl.textContent = 'Не построена';
+        barEl.style.width = '0%';
+        textEl.textContent = '';
+        buyBtn.classList.remove('hidden');
+        document.getElementById('tower-cost-label').textContent = '⚙️ ' + t.cfg.price.toLocaleString('ru-RU');
+        const can = state.scrap >= t.cfg.price;
+        buyBtn.className = can
+            ? 'w-full py-2 px-3 rounded-lg font-military text-xs transition flex flex-col items-center justify-center bg-[#395e4a] hover:bg-[#47755c] text-white cursor-pointer shadow'
+            : 'w-full py-2 px-3 rounded-lg font-military text-xs flex flex-col items-center justify-center bg-[#1c2621] text-[#55695e] cursor-not-allowed';
+        buyBtn.onclick = can ? () => buyTower(t.id) : null;
+        actBtn.classList.add('hidden');
+    } else {
+        const full = t.charge >= 1;
+        const isAuto = t.mode !== 'manual';
+        const pct = Math.round(t.charge * 100);
+        const activeCls = 'py-1.5 rounded-lg font-military text-[10px] bg-[#365745] text-[#eef7f2] transition cursor-pointer';
+        const idleCls = 'py-1.5 rounded-lg font-military text-[10px] text-[#7f9689] hover:text-[#c7d6cd] transition cursor-pointer';
+        if (modeSw) {
+            modeSw.classList.remove('hidden');
+            autoBtn.className = isAuto ? activeCls : idleCls;
+            manualBtn.className = !isAuto ? activeCls : idleCls;
+            autoBtn.onclick = () => setTowerMode(t.id, 'auto');
+            manualBtn.onclick = () => setTowerMode(t.id, 'manual');
+        }
+        if (descEl) descEl.textContent = isAuto
+            ? 'Шкала копится с каждого убитого зомби. Когда полна — подрывник сам скидывает бомбу по зомби каждые 4 секунды.'
+            : 'Шкала копится с каждого убитого зомби. Когда полна — выбери 3 точки внутри радиуса, чтобы забросать их бомбами.';
+        statusEl.textContent = full
+            ? (isAuto ? 'Шкала полна — подрывник бомбит сам' : 'Шкала полна — можно бомбить!')
+            : 'Шкала копится с убийств';
+        barEl.style.width = pct + '%';
+        textEl.textContent = pct + '%';
+        buyBtn.classList.add('hidden');
+        actBtn.classList.toggle('hidden', !full || isAuto);
+        if (full && !isAuto) actBtn.onclick = () => {
+            playAtmosphericSound('click');
+            closeTowerModal();
+            startTargeting(t.id);
+        };
+    }
+}
+function setTowerMode(id, mode) {
+    const t = towers[id];
+    if (!t || !t.owned) return;
+    t.mode = mode === 'manual' ? 'manual' : 'auto';
+    t.autoTimer = TW_AUTO_BOMB_CD;
+    playAtmosphericSound('click');
+    saveTowerState();
+    updateTowerModal();
+}
+function buyTower(id) {
+    const t = towers[id];
+    if (t.owned || state.scrap < t.cfg.price) return;
+    state.scrap -= t.cfg.price;
+    t.owned = true;
+    buildTowerVisual(t);
+    saveTowerState();
+    updateHUD();
+    playAtmosphericSound('click');
+    openTowerModal(id);
+}
+
+function positionTowerModal() {
+    if (towerModalId === null) return;
+    const t = towers[towerModalId];
+    const modal = document.getElementById('tower-modal');
+    if (modal.classList.contains('hidden')) return;
+    const worldPos = new THREE.Vector3(t.pos[0], 3.4, t.pos[1]);
+    worldPos.project(camera);
+    const w = wrapper.clientWidth, h = wrapper.clientHeight;
+    const screenX = (worldPos.x * 0.5 + 0.5) * w;
+    const screenY = (-worldPos.y * 0.5 + 0.5) * h;
+    const modalW = modal.offsetWidth || 224;
+    const modalH = modal.offsetHeight || 220;
+    let left = screenX + 24;
+    if (left + modalW > w - 10) left = screenX - modalW - 24;
+    left = Math.max(10, Math.min(w - modalW - 10, left));
+    let top = screenY - modalH / 2;
+    top = Math.max(95, Math.min(h - modalH - 85, top));
+    modal.style.left = left + 'px';
+    modal.style.top = top + 'px';
+}
+
+// ---- прицеливание бомбардировки (3 бомбы в разные точки) ----
+function updateBombMiniBar() {
+    const labelEl = document.getElementById('bomb-bar-label');
+    const iconsEl = document.getElementById('bomb-bar-icons');
+    const fillEl = document.getElementById('bomb-bar-fill');
+    if (labelEl) {
+        labelEl.textContent = `БОМБЫ: ${targetingBombsLeft}/${BOMBS_COUNT}`;
+    }
+    if (iconsEl) {
+        iconsEl.innerHTML = '';
+        for (let i = 0; i < BOMBS_COUNT; i++) {
+            const sp = document.createElement('span');
+            const active = i < targetingBombsLeft;
+            sp.textContent = '💣';
+            sp.className = active
+                ? 'text-sm drop-shadow-[0_0_6px_rgba(251,191,36,0.75)] transition-all'
+                : 'text-sm opacity-20 grayscale scale-90 transition-all';
+            iconsEl.appendChild(sp);
+        }
+    }
+    if (fillEl) {
+        fillEl.style.width = `${Math.max(0, Math.round((targetingBombsLeft / BOMBS_COUNT) * 100))}%`;
+    }
+}
+
+function startTargeting(id) {
+    if (targetingTowerId !== null) cancelTargeting();
+    const t = towers[id];
+    if (!t || !t.owned || t.charge < 1) return;
+
+    targetingTowerId = id;
+    targetingBombsLeft = BOMBS_COUNT;
+
+    targetRingMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+    targetRing = new THREE.Mesh(new THREE.RingGeometry(TARGET_RADIUS - 0.08, TARGET_RADIUS, 64, 1), targetRingMat);
+    targetRing.rotation.x = -Math.PI / 2;
+    targetRing.position.set(t.pos[0], 0.1, t.pos[1]);
+    scene.add(targetRing);
+
+    targetZonePreviewMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    targetZonePreview = new THREE.Mesh(new THREE.RingGeometry(BOMB_RADIUS - 0.07, BOMB_RADIUS, 36, 1), targetZonePreviewMat);
+    targetZonePreview.rotation.x = -Math.PI / 2;
+    targetZonePreview.position.set(t.pos[0], 0.11, t.pos[1]);
+    targetZonePreview.visible = false;
+    scene.add(targetZonePreview);
+
+    targetMarkerMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.65 });
+    targetMarker = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), targetMarkerMat);
+    targetMarker.rotation.x = -Math.PI / 2;
+    targetMarker.position.set(t.pos[0], 0.12, t.pos[1]);
+    targetMarker.visible = false;
+    scene.add(targetMarker);
+
+    updateBombMiniBar();
+    document.getElementById('tower-target-hint').classList.remove('hidden');
+    canvas.style.cursor = 'crosshair';
+}
+
+function cancelTargeting() {
+    targetingTowerId = null;
+    targetingBombsLeft = 0;
+    if (targetRing) { scene.remove(targetRing); targetRing = null; }
+    if (targetZonePreview) { scene.remove(targetZonePreview); targetZonePreview = null; }
+    if (targetMarker) { scene.remove(targetMarker); targetMarker = null; }
+    targetRingMat = null; targetZonePreviewMat = null; targetMarkerMat = null;
+    document.getElementById('tower-target-hint').classList.add('hidden');
+    canvas.style.cursor = '';
+}
+
+function updateTargetingMarker(e) {
+    if (!targetMarker || targetingTowerId === null) return;
+    twSetRay(e.clientX, e.clientY);
+    const pt = new THREE.Vector3();
+    if (!twRaycaster.ray.intersectPlane(groundPlane0, pt)) return;
+    const t = towers[targetingTowerId];
+    const d = Math.hypot(pt.x - t.pos[0], pt.z - t.pos[1]);
+    const inRange = d <= TARGET_RADIUS;
+    targetMarker.position.set(pt.x, 0.12, pt.z);
+    targetMarker.visible = true;
+    targetMarkerMat.color.setHex(inRange ? 0x4ade80 : 0xef4444);
+    if (targetZonePreview) {
+        targetZonePreview.position.set(pt.x, 0.11, pt.z);
+        targetZonePreview.visible = true;
+        targetZonePreviewMat.color.setHex(inRange ? 0x4ade80 : 0xef4444);
+    }
+}
+
+function spawnDropPing(pt) {
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.36, 28), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pt.x, 0.13, pt.z);
+    scene.add(ring);
+    dropPingRings.push({ mesh: ring, mat: ringMat, t: 0, dur: BOMB_FLIGHT_TIME });
+}
+
+function handleTargetingClick(e) {
+    if (targetingTowerId === null) return;
+    twSetRay(e.clientX, e.clientY);
+    const pt = new THREE.Vector3();
+    if (!twRaycaster.ray.intersectPlane(groundPlane0, pt)) return;
+
+    const t = towers[targetingTowerId];
+    const d = Math.hypot(pt.x - t.pos[0], pt.z - t.pos[1]);
+    if (d > TARGET_RADIUS) {
+        playAtmosphericSound('click');
+        return;
+    }
+
+    // Первый сброс сразу разряжает вышку (начинается новый набор шкалы с убийств)
+    if (t.charge >= 1) {
+        t.charge = 0;
+        updateTowerRing(t);
+        updateTowerBadge(t);
+        saveTowerState();
+    }
+
+    const dropPt = new THREE.Vector3(pt.x, 0, pt.z);
+    launchBomb(t, dropPt);
+    spawnDropPing(dropPt);
+
+    targetingBombsLeft -= 1;
+    updateBombMiniBar();
+
+    if (targetingBombsLeft <= 0) {
+        cancelTargeting();
+    }
+}
+
+// ---- подрывник кидает бомбы с вышки ----
+const twRaycaster = new THREE.Raycaster();
+const twNDC = new THREE.Vector2();
+function twSetRay(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    twNDC.x = ((cx - rect.left) / rect.width) * 2 - 1;
+    twNDC.y = -((cy - rect.top) / rect.height) * 2 + 1;
+    twRaycaster.setFromCamera(twNDC, camera);
+}
+function makeBombMesh() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x39423c, roughness: 0.6, flatShading: true });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10), mat);
+    g.add(body);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.16, 10), mat);
+    tip.rotation.x = Math.PI; tip.position.y = -0.22;
+    g.add(tip);
+    for (let k = 0; k < 3; k++) {
+        const finB = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.16), mat);
+        finB.position.y = 0.2;
+        finB.rotation.y = k * Math.PI * 2 / 3;
+        g.add(finB);
+    }
+    return g;
+}
+function launchBomb(t, targetPos) {
+    const start = new THREE.Vector3(t.pos[0], 2.5, t.pos[1]);
+    const dir = new THREE.Vector3(targetPos.x - t.pos[0], 0, targetPos.z - t.pos[1]);
+    if (dir.lengthSq() > 0.0001) dir.normalize(); else dir.set(0, 0, 1);
+    start.addScaledVector(dir, 0.55);
+    if (t.sapper) t.sapper.rotation.y = Math.atan2(dir.x, dir.z);
+    const mesh = makeBombMesh();
+    mesh.position.copy(start);
+    scene.add(mesh);
+    flyingBombs.push({ mesh, start: start.clone(), end: targetPos.clone(), t: 0 });
+    twThrowPopSound();
+    twWhistleSound(BOMB_FLIGHT_TIME);
+}
+function twGetBombDamage() {
+    const dens = state.zombieDensity || 1;
+    return 25 * Math.pow(1.055, state.wave) * dens * BOMB_DAMAGE_K;
+}
+function twExplode(pos) {
+    twExplosionSound();
+    twShakeT = TW_SHAKE_TIME;
+    const dmg = twGetBombDamage();
+    for (let i = state.zombies.length - 1; i >= 0; i--) {
+        const z = state.zombies[i];
+        const d = Math.hypot(z.mesh.position.x - pos.x, z.mesh.position.z - pos.z);
+        if (d <= BOMB_RADIUS) {
+            z.hp -= dmg;
+            if (z.hp <= 0) {
+                scene.remove(z.mesh);
+                state.zombies.splice(i, 1);
+                state.scrap += z.reward;
+                hudDirty = true;
+                saveProgressSoon();
+            } else if (z.hpFill) {
+                z.hpFill.scale.x = Math.max(0.001, z.hp / z.maxHp);
+            }
+        }
+    }
+    spawnExplosionFx(pos);
+}
+
+// ---- визуал взрыва ----
+function spawnExplosionFx(pos) {
+    const base = pos.clone().setY(0.12);
+    let age = 0;
+
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.95 }));
+    flash.position.copy(pos).add(new THREE.Vector3(0, 0.5, 0));
+    scene.add(flash);
+
+    const fire = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff7a2d, transparent: true, opacity: 0.9 }));
+    fire.position.copy(pos).add(new THREE.Vector3(0, 0.6, 0));
+    scene.add(fire);
+
+    const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 48),
+        new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    shock.rotation.x = -Math.PI / 2;
+    shock.position.copy(base);
+    scene.add(shock);
+
+    const light = new THREE.PointLight(0xffb35c, 5, 10);
+    light.position.copy(pos).add(new THREE.Vector3(0, 1.2, 0));
+    scene.add(light);
+
+    const partGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const particles = [];
+    for (let i = 0; i < 26; i++) {
+        const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({
+            color: [0xffa63d, 0xff7a2d, 0xff5722, 0x4a4a4a][i % 4], transparent: true
+        }));
+        m.position.copy(pos).add(new THREE.Vector3(0, 0.3, 0));
+        const a = Math.random() * Math.PI * 2;
+        const sp = 2 + Math.random() * 3.5;
+        const life = 0.7 + Math.random() * 0.4;
+        particles.push({ m, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 3 + Math.random() * 4.5, life, maxLife: life });
+        scene.add(m);
+    }
+
+    const smoke = [];
+    for (let i = 0; i < 7; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6),
+            new THREE.MeshBasicMaterial({ color: 0x555b57, transparent: true, opacity: 0.5 }));
+        const a = Math.random() * Math.PI * 2, r = Math.random() * 0.7;
+        m.position.set(pos.x + Math.cos(a) * r, 0.5 + Math.random() * 0.4, pos.z + Math.sin(a) * r);
+        smoke.push({ m, vy: 0.7 + Math.random() * 0.5, life: 1.6, maxLife: 1.6 });
+        scene.add(m);
+    }
+
+    const DUR = 1.8;
+    twFx.push(dt => {
+        age += dt;
+        const k1 = age / 0.16, k2 = age / 0.35, k3 = age / 0.5, k4 = age / 0.3;
+        if (k1 < 1) { flash.scale.setScalar(0.5 + k1 * 4.5); flash.material.opacity = 0.95 * (1 - k1); }
+        else if (flash.parent) { scene.remove(flash); }
+        if (k2 < 1) { fire.scale.setScalar(0.6 + k2 * 2.6); fire.material.opacity = 0.9 * (1 - k2); }
+        else if (fire.parent) { scene.remove(fire); }
+        if (k3 < 1) { shock.scale.setScalar(0.4 + k3 * BOMB_RADIUS * 2.4); shock.material.opacity = 0.75 * (1 - k3); }
+        else if (shock.parent) { scene.remove(shock); }
+        if (k4 < 1) light.intensity = 5 * (1 - k4);
+        else if (light.parent) { scene.remove(light); }
+
+        particles.forEach(p => {
+            if (p.life <= 0) return;
+            p.life -= dt;
+            p.m.position.x += p.vx * dt;
+            p.m.position.z += p.vz * dt;
+            p.m.position.y += p.vy * dt;
+            p.vy -= 12 * dt;
+            if (p.m.position.y < 0.06) { p.m.position.y = 0.06; p.vy = 0; p.vx *= 0.6; p.vz *= 0.6; }
+            p.m.material.opacity = Math.max(0, p.life / p.maxLife);
+            if (p.life <= 0 && p.m.parent) scene.remove(p.m);
+        });
+
+        smoke.forEach(s => {
+            if (s.life <= 0) return;
+            s.life -= dt;
+            s.m.position.y += s.vy * dt;
+            const g = 1 + (1 - s.life / s.maxLife) * 1.6;
+            s.m.scale.setScalar(g);
+            s.m.material.opacity = 0.5 * (s.life / s.maxLife);
+            if (s.life <= 0 && s.m.parent) scene.remove(s.m);
+        });
+
+        if (age >= DUR) {
+            [flash, fire, shock, light].forEach(o => { if (o.parent) scene.remove(o); });
+            return false;
+        }
+        return true;
+    });
+}
+
+// ---- тряска камеры ----
+const twOrigRender = renderer.render.bind(renderer);
+renderer.render = function (sc, cam) {
+    if (twShakeT > 0) {
+        const s = TW_SHAKE_AMP * (twShakeT / TW_SHAKE_TIME);
+        const ox = (Math.random() - 0.5) * s, oy = (Math.random() - 0.5) * s * 0.6, oz = (Math.random() - 0.5) * s;
+        cam.position.x += ox; cam.position.y += oy; cam.position.z += oz;
+        twOrigRender(sc, cam);
+        cam.position.x -= ox; cam.position.y -= oy; cam.position.z -= oz;
+    } else twOrigRender(sc, cam);
+};
+
+// ---- сохранение вышек ----
+function saveTowerState() {
+    try {
+        localStorage.setItem(TOWER_SAVE_KEY, JSON.stringify(
+            towers.map(t => ({ o: t.owned ? 1 : 0, c: Math.round(t.charge * 100), m: t.mode === 'manual' ? 1 : 0 }))
+        ));
+    } catch (e) {}
+}
+function loadTowerState() {
+    try {
+        const raw = localStorage.getItem(TOWER_SAVE_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        arr.forEach((d, i) => {
+            if (!towers[i]) return;
+            if (d.o) towers[i].owned = true;
+            if (typeof d.c === 'number') towers[i].charge = Math.max(0, Math.min(1, d.c / 100));
+            if (typeof d.m === 'number') towers[i].mode = d.m ? 'manual' : 'auto';
+        });
+    } catch (e) {}
+}
+
+// ---- полный сброс чистит и вышки ----
+try {
+    document.getElementById('btn-confirm-wipe').addEventListener('click', () => {
+        try { localStorage.removeItem(TOWER_SAVE_KEY); } catch (e) {}
+        towers.forEach(t => { t.owned = false; t.charge = 0; buildTowerVisual(t); });
+    });
+} catch (e) {}
+
+// ---- инициализация ----
+try { loadTowerState(); } catch (e) {}
+try { towers.forEach(t => buildTowerVisual(t)); } catch (e) {}
+try { TOWER_POSITIONS.forEach(([x, z]) => OBSTACLES.push({ x, z, r: 1.0 })); } catch (e) {}
+
+// ---- тик вышек ----
+let twLast = performance.now();
+function towerTick() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - twLast) / 1000);
+    twLast = now;
+
+    if (twShakeT > 0) twShakeT -= dt;
+
+    const wavePulse = 0.5 + 0.5 * Math.sin(now * 0.005);
+    towers.forEach(t => {
+        if (!t.owned || !t.ringMat) return;
+        if (t.flash > 0) t.flash -= dt;
+        const full = t.charge >= 1;
+        const boost = (towerHoveredId === t.id ? 0.12 : 0) + (t.flash > 0 ? 0.3 : 0);
+        t.ringMat.opacity = (full ? 0.75 + wavePulse * 0.25 : 0.55 + wavePulse * 0.3) + boost;
+        if (t.badge) t.badge.sprite.position.y = 3.9 + Math.sin(now * 0.004) * 0.06;
+    });
+
+    // ---- АВТО-режим: полная вышка раз в 4 секунды кидает одну бомбу по ближайшему зомби ----
+    towers.forEach(t => {
+        if (!t.owned || t.charge < 1 || targetingTowerId === t.id) return;
+        if (t.mode === 'manual') return; // в ручном режиме бомбит только игрок
+        if (typeof t.autoTimer !== 'number') t.autoTimer = TW_AUTO_BOMB_CD;
+        t.autoTimer -= dt;
+        if (t.autoTimer > 0) return;
+
+        // цель: ближайший зомби в радиусе вышки (в АВТО кидается одна бомба)
+        const targets = state.zombies
+            .map(z => ({ x: z.mesh.position.x, z: z.mesh.position.z,
+                d: Math.hypot(z.mesh.position.x - t.pos[0], z.mesh.position.z - t.pos[1]) }))
+            .filter(o => o.d <= TARGET_RADIUS)
+            .sort((a, b) => a.d - b.d)
+            .slice(0, 1);
+        if (targets.length === 0) return; // в радиусе никого — ждём, не тратим шкалу
+
+        const base = targets[0];
+        const dropPt = new THREE.Vector3(
+            base.x + (Math.random() - 0.5) * 0.8, 0,
+            base.z + (Math.random() - 0.5) * 0.8);
+        launchBomb(t, dropPt);
+        spawnDropPing(dropPt);
+
+        // залп разряжает вышку — шкала копится заново с убийств
+        t.charge = 0;
+        t.autoTimer = TW_AUTO_BOMB_CD;
+        updateTowerRing(t);
+        updateTowerBadge(t);
+        saveTowerState();
+    });
+
+    for (let i = dropPingRings.length - 1; i >= 0; i--) {
+        const p = dropPingRings[i];
+        p.t += dt;
+        const k = Math.min(1, p.t / p.dur);
+        const s = 1 + k * (BOMB_RADIUS / 0.36);
+        p.mesh.scale.setScalar(s);
+        p.mat.opacity = 0.85 * (1 - k);
+        if (k >= 1) {
+            scene.remove(p.mesh);
+            p.mesh.geometry.dispose();
+            p.mat.dispose();
+            dropPingRings.splice(i, 1);
+        }
+    }
+
+    for (let i = flyingBombs.length - 1; i >= 0; i--) {
+        const b = flyingBombs[i];
+        b.t += dt;
+        const k = Math.min(1, b.t / BOMB_FLIGHT_TIME);
+        b.mesh.position.set(
+            b.start.x + (b.end.x - b.start.x) * k,
+            b.start.y + (0 - b.start.y) * k + BOMB_ARC_HEIGHT * Math.sin(Math.PI * k),
+            b.start.z + (b.end.z - b.start.z) * k
+        );
+        b.mesh.rotation.z += dt * 6;
+        if (k >= 1) {
+            scene.remove(b.mesh);
+            flyingBombs.splice(i, 1);
+            twExplode(b.end);
+        }
+    }
+
+    for (let i = twFx.length - 1; i >= 0; i--) if (!twFx[i](dt)) twFx.splice(i, 1);
+
+    if (towerModalId !== null && !document.getElementById('tower-modal').classList.contains('hidden')) {
+        towerModalUiTimer -= dt;
+        if (towerModalUiTimer <= 0) {
+            towerModalUiTimer = 0.3;
+            updateTowerModal();
+            positionTowerModal();
+        }
+    }
+
+    requestAnimationFrame(towerTick);
+}
+requestAnimationFrame(towerTick);
+
 updateLanguage();
 requestAnimationFrame(animate);
 </script>
@@ -3355,6 +4336,23 @@ requestAnimationFrame(animate);
         <button id="btn-close-whatsnew" class="absolute top-2 right-3 text-[#7d957f] hover:text-white text-xl leading-none cursor-pointer">✕</button>
         <h2 class="font-military text-lg text-amber-300 mb-3">📋 ЧТО НОВОГО</h2>
         <div class="text-xs text-[#c9d8ce] font-tactical space-y-2 leading-relaxed">
+            <p class="font-military text-amber-300 mb-1">PILOT 1.7</p>
+            <ul class="list-disc pl-4 space-y-1">
+                <li>Карта расширена</li>
+                <li>Камеру можно отдалять намного дальше.</li>
+                <li>Туман ослаблен: на отдалении сцена остаётся видимой.</li>
+            </ul>
+            <p class="font-military text-amber-300 mb-1">PILOT 1.6</p>
+            <ul class="list-disc pl-4 space-y-1">
+                <li>У вышки подрывника переключатель режимов: АВТО (сам скидывает одну бомбу по ближайшему зомби каждые 4 секунды) и РУЧНОЙ (ты выбираешь 3 точки).</li>
+                <li>Выбранный режим сохраняется вместе с прогрессом вышек.</li>
+            </ul>
+            <p class="font-military text-amber-300 mb-1">PILOT 1.5</p>
+            <ul class="list-disc pl-4 space-y-1">
+                <li>Полный ребаланс оружия: каждое улучшение даёт ×1.04 к урону. Скорострельность больше не растёт — она теперь характеристика ствола.</li>
+                <li>Цены улучшений: базовая цена ствола ×0.35, каждое следующее дороже на 9%.</li>
+                <li>Зомби живучее, награда за зомби и бонус за волну растут на 4.5% за волну.</li>
+            </ul>
             <p class="font-military text-amber-300 mb-1">PILOT 1.4</p>
             <ul class="list-disc pl-4 space-y-1">
                 <li>Новое оружие: Desert Eagle. Бьёт сильнее USP-S, но стреляет медленнее и слабее MP5-SD.</li>
@@ -3383,12 +4381,12 @@ requestAnimationFrame(animate);
                 <li>Исправлены ошибки.</li>
             </ul>
         </div>
-        <div id="whatsnew-version" class="mt-4 text-[10px] text-white/40 font-military">PILOT 1.5</div>
+        <div id="whatsnew-version" class="mt-4 text-[10px] text-white/40 font-military">PILOT 1.7</div>
     </div>
 </div>
 
 <script>
-const GAME_VERSION = "PILOT 1.5";
+const GAME_VERSION = "PILOT 1.7";
 (function() {
     const vEl = document.getElementById('whatsnew-version');
     if (vEl) vEl.textContent = GAME_VERSION;
