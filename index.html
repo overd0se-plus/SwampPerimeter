@@ -2120,7 +2120,7 @@ function getSlotFireRate(slot) {
 
 function getSlotDamage(slot) {
     if (!slot.unitType || slot.level === 0) return 0;
-    return Math.floor(slot.unitType.baseDmg * Math.pow(1.04, slot.level - 1));
+    return Math.floor(slot.unitType.baseDmg * Math.pow(1.055, slot.level - 1));
 }
 
 function highlightSelectedSlot(id) {
@@ -2263,7 +2263,7 @@ function openSlotModal(slotId) {
         manageView.classList.add('flex');
 
         document.getElementById('manage-stats').textContent = `${dmg} DMG · ${getSlotFireRate(slot).toFixed(2)}/с`;
-        const nextDmg = Math.floor(slot.unitType.baseDmg * Math.pow(1.04, slot.level));
+        const nextDmg = Math.floor(slot.unitType.baseDmg * Math.pow(1.055, slot.level));
         document.getElementById('upgrade-preview').textContent = `+${nextDmg - dmg} DMG`;
         document.getElementById('manage-range').textContent = `${slot.unitType.range} м`;
         document.getElementById('upgrade-cost-label').textContent = `⚙️ ${upgCost}`;
@@ -2707,7 +2707,8 @@ function shootBullet(slot, targetZombie) {
         mesh: bulletMesh,
         target: targetZombie,
         dmg: getSlotDamage(slot),
-        speed: 34
+        speed: 34,
+        pierce: slot.unitType.typeId === 6 ? 2 : 0 // AWP пробивает до 3 целей за выстрел
     });
 
     playWeaponShot(slot.unitType.typeId);
@@ -2937,30 +2938,60 @@ function animate(now) {
         }
     });
 
+    // Пуля ищет ближайшего живого зомби рядом с собой (ретаргет осиротевших и пробивающих пуль)
+    const pickNextBulletTarget = (b, exclude) => {
+        let best = null, bestD = 10;
+        for (const z of state.zombies) {
+            if (z === exclude || z.hp <= 0) continue;
+            const d = z.mesh.position.distanceTo(b.mesh.position);
+            if (d < bestD) { bestD = d; best = z; }
+        }
+        return best;
+    };
+
     for (let i = state.bullets.length - 1; i >= 0; i--) {
         const b = state.bullets[i];
+        // Цель умерла раньше пули — перенацеливаемся, а не пропадаем
+        if (b.target.hp <= 0) {
+            const next = pickNextBulletTarget(b, b.target);
+            if (next) {
+                b.target = next;
+                continue;
+            }
+            scene.remove(b.mesh);
+            state.bullets.splice(i, 1);
+            continue;
+        }
         const targetPos = b.target.mesh.position.clone().add(new THREE.Vector3(0, b.target.aimY || 0.78, 0));
         const dir = targetPos.sub(b.mesh.position);
         const dist = dir.length();
 
-        if (dist < (b.target.hitR || 0.45) || b.target.hp <= 0) {
-            if (b.target.hp > 0) {
-                b.target.hp -= b.dmg;
-                const hpRatio = Math.max(0, b.target.hp / b.target.maxHp);
-                b.target.hpFill.scale.x = hpRatio;
-                b.target.hpFill.position.x = -(1 - hpRatio) * 0.33;
+        if (dist < (b.target.hitR || 0.45)) {
+            b.target.hp -= b.dmg;
+            const hpRatio = Math.max(0, b.target.hp / b.target.maxHp);
+            b.target.hpFill.scale.x = hpRatio;
+            b.target.hpFill.position.x = -(1 - hpRatio) * 0.33;
 
-                if (b.target.hp <= 0) {
-                    const idx = state.zombies.indexOf(b.target);
-                    if (idx !== -1) {
-                        scene.remove(b.target.mesh);
-                        state.zombies.splice(idx, 1);
-                        towerNotifyKill(b.target);
-                        state.scrap += b.target.reward;
-                        hudDirty = true;
-                        saveProgressSoon();
-                        playAtmosphericSound('zombieHit');
-                    }
+            if (b.target.hp <= 0) {
+                const idx = state.zombies.indexOf(b.target);
+                if (idx !== -1) {
+                    scene.remove(b.target.mesh);
+                    state.zombies.splice(idx, 1);
+                    towerNotifyKill(b.target);
+                    state.scrap += b.target.reward;
+                    hudDirty = true;
+                    saveProgressSoon();
+                    playAtmosphericSound('zombieHit');
+                }
+            }
+
+            // Пробитие: AWP бьёт сквозь толпу, задевая до 2 зомби по пути
+            if (b.pierce > 0) {
+                const next = pickNextBulletTarget(b, b.target);
+                if (next) {
+                    b.target = next;
+                    b.pierce--;
+                    continue;
                 }
             }
             scene.remove(b.mesh);
@@ -4336,6 +4367,12 @@ requestAnimationFrame(animate);
         <button id="btn-close-whatsnew" class="absolute top-2 right-3 text-[#7d957f] hover:text-white text-xl leading-none cursor-pointer">✕</button>
         <h2 class="font-military text-lg text-amber-300 mb-3">📋 ЧТО НОВОГО</h2>
         <div class="text-xs text-[#c9d8ce] font-tactical space-y-2 leading-relaxed">
+            <p class="font-military text-amber-300 mb-1">PILOT 1.8</p>
+            <ul class="list-disc pl-4 space-y-1">
+                <li>Баланс поздних волн: урон оружия теперь растёт на 5.5% за уровень — как живучесть зомби за волну.</li>
+                <li>AWP пробивает до 3 зомби одним выстрелом.</li>
+                <li>Пули больше не пропадают впустую: если цель умерла раньше пули, выстрел перенацеливается на ближайшего живого зомби.</li>
+            </ul>
             <p class="font-military text-amber-300 mb-1">PILOT 1.7</p>
             <ul class="list-disc pl-4 space-y-1">
                 <li>Карта расширена</li>
@@ -4349,9 +4386,8 @@ requestAnimationFrame(animate);
             </ul>
             <p class="font-military text-amber-300 mb-1">PILOT 1.5</p>
             <ul class="list-disc pl-4 space-y-1">
-                <li>В игру была добавлена вышка подрывника.</li>
                 <li>Полный ребаланс оружия: каждое улучшение даёт ×1.04 к урону. Скорострельность больше не растёт — она теперь характеристика ствола.</li>
-                <li>Цены улучшений: базовая цена ствола ×0.35, каждое следующее дороже на 9%..</li>
+                <li>Цены улучшений: базовая цена ствола ×0.35, каждое следующее дороже на 9%.</li>
                 <li>Зомби живучее, награда за зомби и бонус за волну растут на 4.5% за волну.</li>
             </ul>
             <p class="font-military text-amber-300 mb-1">PILOT 1.4</p>
